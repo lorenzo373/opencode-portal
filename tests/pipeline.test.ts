@@ -281,6 +281,30 @@ describe('message normalization', () => {
     expect(messages[2].content).toBe('result')
   })
 
+  it('drops participant names for Gemini and keeps the tool call function name', () => {
+    const store = memoryStore()
+    const result = buildUpstreamBody(
+      {
+        model: 'opencode.gemini-4-argon',
+        messages: [
+          {
+            role: 'assistant',
+            content: '',
+            tool_calls: [{ id: 'call_x', type: 'function', function: { name: 'Read', arguments: '{}' } }]
+          },
+          { role: 'tool', name: 'Read', tool_call_id: 'call_x', content: 'ok' }
+        ]
+      },
+      baseOptions,
+      store
+    )
+    const messages = result.body.messages as any[]
+    expect(result.model).toBe('gemini-4-argon')
+    expect(messages[1].name).toBeUndefined()
+    expect(messages[0].tool_calls[0].function.name).toBe('Read')
+    expect(result.repairs).toContain('dropped 1 participant name(s)')
+  })
+
   it('resolves tool result names from the matching call id', () => {
     const messages: any[] = [
       {

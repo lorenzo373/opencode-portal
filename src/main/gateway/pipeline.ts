@@ -337,8 +337,29 @@ export interface NormalizeMessagesResult {
   resolvedNames: number
 }
 
-export function normalizeMessages(messages: unknown): NormalizeMessagesResult {
+/**
+ * Google's OpenAI translation treats `message.name` as a conversation participant
+ * and rejects it (`google cannot preserve named conversation participants`).
+ * The function name inside a tool call is a different field and stays.
+ */
+export function rejectsParticipantNames(modelId: string): boolean {
+  return /gemini/i.test(modelId)
+}
+
+export function stripParticipantNames(messages: unknown): number {
+  if (!Array.isArray(messages)) return 0
+  let dropped = 0
+  for (const message of messages as any[]) {
+    if (!message || typeof message !== 'object' || typeof message.name !== 'string' || !message.name) continue
+    delete message.name
+    dropped += 1
+  }
+  return dropped
+}
+
+export function normalizeMessages(messages: unknown, options?: { resolveNames?: boolean }): NormalizeMessagesResult {
   const result: NormalizeMessagesResult = { repairedContent: 0, resolvedNames: 0 }
+  const resolveNames = options?.resolveNames !== false
   if (!Array.isArray(messages)) return result
   const toolNames = new Map<string, string>()
   for (const message of messages as any[]) {
@@ -358,7 +379,7 @@ export function normalizeMessages(messages: unknown): NormalizeMessagesResult {
       message.content = textFromContent(message.content)
       result.repairedContent += 1
     }
-    if (!message.name && message.tool_call_id && toolNames.has(message.tool_call_id)) {
+    if (resolveNames && !message.name && message.tool_call_id && toolNames.has(message.tool_call_id)) {
       message.name = toolNames.get(message.tool_call_id)
       result.resolvedNames += 1
     }
@@ -433,13 +454,18 @@ export function buildUpstreamBody(input: unknown, options: BuildOptions, store: 
     repairs.push(`default max_tokens=${options.maxTokens}`)
   }
 
+  const google = rejectsParticipantNames(String(json.model || ''))
   if (options.compat) {
     const tools = normalizeTools(json.tools)
     if (tools.wrapped > 0) repairs.push(`wrapped ${tools.wrapped} non-standard tool(s)`)
     json.tools = tools.tools
-    const messages = normalizeMessages(json.messages)
+    const messages = normalizeMessages(json.messages, { resolveNames: !google })
     if (messages.repairedContent > 0) repairs.push(`repaired content on ${messages.repairedContent} message(s)`)
     if (messages.resolvedNames > 0) repairs.push(`resolved ${messages.resolvedNames} tool name(s)`)
+  }
+  if (google) {
+    const dropped = stripParticipantNames(json.messages)
+    if (dropped > 0) repairs.push(`dropped ${dropped} participant name(s)`)
   }
 
   if ('trace_id' in json) {

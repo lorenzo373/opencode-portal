@@ -17,6 +17,7 @@ describe('error explainer', () => {
     [400, 'maximum context length exceeded', 'E_CONTEXT'],
     [404, 'Cannot POST /inference/go/openai/v1/chat/completions', 'E_ROUTE'],
     [400, 'invalid tool_calls shape', 'E_TOOL'],
+    [400, 'messages[8].name: google cannot preserve named conversation participants', 'E_PARTICIPANT'],
     [503, 'upstream unavailable', 'E_UPSTREAM']
   ]
 

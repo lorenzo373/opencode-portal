@@ -103,7 +103,7 @@ A single request, end to end:
 
 ### Install
 
-Download `OpenCode-Portal-1.1.1-x64.exe` from the [releases page](https://github.com/lorenzo373/opencode-portal/releases), or [build it from source](#development). The installer is per-user by default, creates Start Menu and desktop shortcuts, and keeps your data when uninstalling.
+Download `OpenCode-Portal-1.1.2-x64.exe` from the [releases page](https://github.com/lorenzo373/opencode-portal/releases), or [build it from source](#development). The installer is per-user by default, creates Start Menu and desktop shortcuts, and keeps your data when uninstalling.
 
 ### Setup
 
@@ -171,7 +171,8 @@ Every repair is applied only when needed, recorded on the request, and shown in 
 | `max_completion_tokens` | Mapped to `max_tokens` |
 | No output limit | Default `max_tokens` (8192) applied |
 | Flat tools, or custom tools without a JSON schema | Wrapped into valid function tools |
-| Tool results without a name | Resolved from the matching call |
+| Tool results without a name | Resolved from the matching call (not on Gemini) |
+| `name` on a message sent to Gemini | Removed; Google rejects it as a conversation participant |
 | `content` as `null`, nested arrays, or objects | Normalized to text parts |
 | `trace_id` and other non-standard fields | Removed |
 | Unsupported `reasoning_effort` | Clamped to a level the model family maps |
@@ -343,7 +344,7 @@ Run a second instance without touching your real data — useful for mock upstre
 
 ### Packaging
 
-`npm run dist` produces `release\OpenCode Portal-1.1.1-x64.exe`. The app is packed into `app.asar`; the tray and window icons are shipped as `extraResources` so a packaged build can load them from `resources/`. Publishing is disabled (`publish: null`); attach the artifact to a release manually.
+`npm run dist` produces `release\OpenCode Portal-1.1.2-x64.exe`. The app is packed into `app.asar`; the tray and window icons are shipped as `extraResources` so a packaged build can load them from `resources/`. Publishing is disabled (`publish: null`); attach the artifact to a release manually.
 
 ## Limitations
 

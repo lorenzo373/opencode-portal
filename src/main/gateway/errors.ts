@@ -139,6 +139,17 @@ const RULES: {
     })
   },
   {
+    id: 'participant-name',
+    test: (_status, message) => /named conversation participants/i.test(message),
+    build: (_status, message) => ({
+      code: 'E_PARTICIPANT',
+      title: 'Gemini rejected a message name',
+      detail: `${message.slice(0, 300)} Google treats message.name as a conversation participant. Cursor puts the tool's name on each result, and Gemini refuses that field.`,
+      fix: 'The portal drops message.name on Gemini requests and keeps the function name on the tool call. Retry; if this persists, the name is on a field the repair does not see.',
+      severity: 'error'
+    })
+  },
+  {
     id: 'tool-shape',
     test: (_status, message) => /tool_calls|tool choice|tools\[|function.*parameters/i.test(message),
     build: (_status, message) => ({
