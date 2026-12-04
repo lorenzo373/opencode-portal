@@ -35,6 +35,24 @@ describe('model ids', () => {
     expect(normalizeModelId(undefined)).toBe('')
   })
 
+  it('strips a configured prefix or suffix back to the catalog id', () => {
+    const prefix = { prefix: 'opencode.', suffix: '' }
+    const suffix = { prefix: '', suffix: '.portal' }
+    const both = { prefix: 'opencode.', suffix: '.portal' }
+    expect(normalizeModelId('opencode.gemini-4-argon', prefix)).toBe('gemini-4-argon')
+    expect(normalizeModelId('OpenCode.gemini-4-argon', prefix)).toBe('gemini-4-argon')
+    expect(normalizeModelId('gemini-4-argon.portal', suffix)).toBe('gemini-4-argon')
+    expect(normalizeModelId('opencode.gemini-4-argon.portal', both)).toBe('gemini-4-argon')
+    expect(normalizeModelId('opencode-go/opencode.gemini-4-argon', prefix)).toBe('gemini-4-argon')
+  })
+
+  it('leaves a bare catalog id alone, and refuses a wrapper that would erase the id', () => {
+    const alias = { prefix: 'opencode.', suffix: '.portal' }
+    expect(normalizeModelId('gemini-4-argon', alias)).toBe('gemini-4-argon')
+    expect(normalizeModelId('opencode.gemini-4-argon', alias)).toBe('opencode.gemini-4-argon')
+    expect(normalizeModelId('opencode.', { prefix: 'opencode.', suffix: '' })).toBe('opencode.')
+  })
+
   it('treats none/off as thinking disabled', () => {
     expect(thinkingEnabled('high')).toBe(true)
     expect(thinkingEnabled('none')).toBe(false)
@@ -290,10 +308,22 @@ describe('buildUpstreamBody', () => {
     expect(result.body.max_tokens).toBe(2048)
     expect(result.body.max_completion_tokens).toBeUndefined()
     expect(result.body.trace_id).toBeUndefined()
-    expect(result.repairs.some((repair) => repair.includes('stripped model prefix'))).toBe(true)
+    expect(result.repairs.some((repair) => repair.includes('rewrote model opencode-go/deepseek-v4.1-flash'))).toBe(true)
     expect(result.repairs.some((repair) => repair.includes('max_completion_tokens'))).toBe(true)
     expect(result.repairs.some((repair) => repair.includes('wrapped 1'))).toBe(true)
     expect(result.repairs).toContain('dropped trace_id')
+  })
+
+  it('unwraps a cursor-facing alias before the request goes upstream', () => {
+    const store = memoryStore()
+    const result = buildUpstreamBody(
+      { model: 'opencode.gemini-4-argon', messages: [{ role: 'user', content: 'hi' }] },
+      { ...baseOptions, modelAlias: { prefix: 'opencode.', suffix: '' } },
+      store
+    )
+    expect(result.model).toBe('gemini-4-argon')
+    expect(result.body.model).toBe('gemini-4-argon')
+    expect(result.repairs).toContain('rewrote model opencode.gemini-4-argon → gemini-4-argon')
   })
 
   it('does not mutate the caller payload', () => {

@@ -16,6 +16,13 @@ export interface Settings {
   /** Resolved upstream base URL, e.g. https://opencode.ai/inference/go/v1 */
   baseUrl: string | null
   modelId: string
+  /**
+   * Prepended to catalog ids when they are shown to Cursor (`opencode.` + `gemini-4-argon`).
+   * Stripped again before the request is forwarded to OpenCode. Empty means no wrapper.
+   */
+  modelAliasPrefix: string
+  /** Appended to catalog ids for Cursor, then stripped on the way to OpenCode. */
+  modelAliasSuffix: string
   reasoningEffort: ReasoningEffort
   thinking: boolean
   streaming: boolean

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Boxes, Copy, Info } from 'lucide-react'
+import { aliasModelId, modelAliasFrom } from '@shared/modelAlias'
 import { useStore } from '../../store'
 import { Badge, Button, Card, Label } from '../../components/ui'
 import { ModelPicker } from '../../components/ModelPicker'
@@ -16,6 +17,7 @@ export function StepModel({ next, back }: StepProps) {
   const state = useStore((s) => s.state)!
   const notify = useStore((s) => s.notify)
   const selected = state.models.find((model) => model.id === state.settings.modelId)
+  const cursorId = state.settings.modelId ? aliasModelId(state.settings.modelId, modelAliasFrom(state.settings)) : ''
   const efforts = useMemo(() => effortsFor(state.settings.modelId), [state.settings.modelId])
 
   const choose = (id: string): void => {
@@ -53,15 +55,15 @@ export function StepModel({ next, back }: StepProps) {
         <div className="space-y-4">
           <div className="rounded-xl border border-line/70 bg-[#0a0c11] p-4">
             <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Selected</div>
-            <div className="mt-1.5 break-all font-mono text-[12.5px] text-ink">{state.settings.modelId || '—'}</div>
+            <div className="mt-1.5 break-all font-mono text-[12.5px] text-ink">{cursorId || '—'}</div>
             <Button
               variant="ghost"
               size="sm"
               className="mt-2 -ml-2"
               icon={<Copy size={12} />}
-              disabled={!state.settings.modelId}
+              disabled={!cursorId}
               onClick={() => {
-                void window.portal.clipboard.write(state.settings.modelId)
+                void window.portal.clipboard.write(cursorId)
                 notify('info', 'Model id copied — add it as a custom model in Cursor')
               }}
             >

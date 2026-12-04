@@ -111,6 +111,8 @@ export function cursorSnapshot(appliedAt: number | null): CursorSnapshot {
 export interface ApplyCursorInput {
   baseUrl: string
   models: string[]
+  /** Custom model ids to drop, such as a bare catalog id that Cursor would keep for itself. */
+  remove?: string[]
 }
 
 /**
@@ -171,7 +173,8 @@ export function applyToCursor(input: ApplyCursorInput): ApplyCursorResult {
       const existing: string[] = Array.isArray(state.aiSettings.userAddedModels)
         ? state.aiSettings.userAddedModels.map((model: unknown) => String(model))
         : []
-      const merged = [...new Set([...existing, ...input.models.filter(Boolean)])]
+      const remove = new Set((input.remove || []).filter(Boolean))
+      const merged = [...new Set([...existing.filter((id) => !remove.has(id)), ...input.models.filter(Boolean)])]
       state.aiSettings.userAddedModels = merged
       const next = JSON.stringify(state)
       if (row) {

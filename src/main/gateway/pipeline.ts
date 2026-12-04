@@ -1,5 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { MissingReasoningMode } from '@shared/types'
+import { normalizeModelId, type ModelAlias } from '../../shared/modelAlias'
+
+export { aliasModelId, normalizeModelId } from '../../shared/modelAlias'
 
 /**
  * Pure request-shaping logic ported from the original router.js.
@@ -26,6 +29,8 @@ export interface BuildOptions {
   includeUsage?: boolean
   /** Fallback for turns the journal never saw. Defaults to a derived bridge. */
   missingReasoning?: MissingReasoning
+  /** Prefix/suffix Cursor uses so a built-in model name still reaches this portal. */
+  modelAlias?: ModelAlias | null
 }
 
 export interface BuildResult {
@@ -41,12 +46,6 @@ export function thinkingEnabled(effort: string | null | undefined): boolean {
   if (effort == null) return false
   const value = String(effort)
   return value !== 'none' && value !== 'off'
-}
-
-/** `opencode-go/deepseek-v4.1-flash` -> `deepseek-v4.1-flash` */
-export function normalizeModelId(raw: unknown): string {
-  if (typeof raw !== 'string') return ''
-  return raw.replace(/^\s*opencode-go\//i, '').replace(/^\s*opencode\//i, '').trim()
 }
 
 export function conversationSession(json: Record<string, unknown>, fallbackSeed = randomBytes(16).toString('hex')): string {
@@ -397,8 +396,8 @@ export function buildUpstreamBody(input: unknown, options: BuildOptions, store: 
   const repairs: string[] = []
   const json: any = input && typeof input === 'object' ? structuredClone(input) : {}
   const rawModel = typeof json.model === 'string' ? json.model : ''
-  json.model = normalizeModelId(rawModel)
-  if (rawModel && json.model !== rawModel) repairs.push(`stripped model prefix (${rawModel.split('/')[0]}/)`)
+  json.model = normalizeModelId(rawModel, options.modelAlias)
+  if (rawModel && json.model !== rawModel) repairs.push(`rewrote model ${rawModel} → ${json.model}`)
 
   let thinkingOn = options.thinking && thinkingEnabled(options.reasoningEffort)
   let downgraded = false

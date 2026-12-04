@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFil
 import { dirname, join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import type { LogEntry, RequestRecord, Settings } from '@shared/types'
+import { sanitizeModelAlias } from '../shared/modelAlias'
 
 export const DEFAULT_PORT = 4141
 
@@ -92,6 +93,8 @@ export const DEFAULT_SETTINGS: Settings = {
   provider: 'auto',
   baseUrl: null,
   modelId: '',
+  modelAliasPrefix: '',
+  modelAliasSuffix: '',
   reasoningEffort: 'high',
   thinking: true,
   streaming: true,
@@ -125,6 +128,8 @@ export class SettingsStore extends JsonDocument<Settings> {
     if (!['auto', 'go', 'zen'].includes(next.provider)) next.provider = 'auto'
     if (!['none', 'minimal', 'low', 'medium', 'high', 'max'].includes(next.reasoningEffort)) next.reasoningEffort = 'high'
     if (typeof next.modelId !== 'string') next.modelId = ''
+    next.modelAliasPrefix = sanitizeModelAlias(next.modelAliasPrefix)
+    next.modelAliasSuffix = sanitizeModelAlias(next.modelAliasSuffix)
     if (typeof next.includeUsage !== 'boolean') next.includeUsage = true
     if (!['bridge', 'downgrade', 'placeholder'].includes(next.missingReasoning)) next.missingReasoning = 'bridge'
     this.set(next)

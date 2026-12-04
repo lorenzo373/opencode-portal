@@ -103,7 +103,7 @@ A single request, end to end:
 
 ### Install
 
-Download `OpenCode-Portal-1.0.0-x64.exe` from the [releases page](https://github.com/lorenzo373/opencode-portal/releases), or [build it from source](#development). The installer is per-user by default, creates Start Menu and desktop shortcuts, and keeps your data when uninstalling.
+Download `OpenCode-Portal-1.1.0-x64.exe` from the [releases page](https://github.com/lorenzo373/opencode-portal/releases), or [build it from source](#development). The installer is per-user by default, creates Start Menu and desktop shortcuts, and keeps your data when uninstalling.
 
 ### Setup
 
@@ -130,6 +130,8 @@ Apply writes three things, and refuses to run while Cursor is open (Cursor keeps
 | same `state.vscdb` | `aiSettings.userAddedModels` | Catalog model ids, merged with existing entries |
 
 A copy of the database is written to `state.vscdb.portal-backup` before the first edit. If you prefer to stay manual, copy the values from step 5 of setup into **Cursor → Settings → Models → OpenAI API** and add the model id as a custom model.
+
+Cursor serves a model itself when the id matches one it already ships, and that request never reaches the portal. On the Models page, set a prefix, a suffix, or both — `opencode.` turns `gemini-4-argon` into `opencode.gemini-4-argon`. Add that wrapped id in Cursor. The portal strips the wrapper before calling OpenCode, and Apply writes the wrapped ids into Cursor's custom model list.
 
 ## Gateway API
 
@@ -163,7 +165,8 @@ Every repair is applied only when needed, recorded on the request, and shown in 
 
 | Problem in Cursor's request | Repair |
 | --- | --- |
-| `opencode-go/deepseek-v4.1-flash` | Prefix stripped to the catalog id |
+| `opencode-go/deepseek-v4.1-flash` | Provider prefix stripped to the catalog id |
+| `opencode.gemini-4-argon` when a Cursor prefix or suffix is set | Wrapper removed; OpenCode receives `gemini-4-argon` |
 | `max_completion_tokens` | Mapped to `max_tokens` |
 | No output limit | Default `max_tokens` (8192) applied |
 | Flat tools, or custom tools without a JSON schema | Wrapped into valid function tools |
@@ -339,7 +342,7 @@ Run a second instance without touching your real data — useful for mock upstre
 
 ### Packaging
 
-`npm run dist` produces `release\OpenCode Portal-1.0.0-x64.exe`. The app is packed into `app.asar`; the tray and window icons are shipped as `extraResources` so a packaged build can load them from `resources/`. Publishing is disabled (`publish: null`); attach the artifact to a release manually.
+`npm run dist` produces `release\OpenCode Portal-1.1.0-x64.exe`. The app is packed into `app.asar`; the tray and window icons are shipped as `extraResources` so a packaged build can load them from `resources/`. Publishing is disabled (`publish: null`); attach the artifact to a release manually.
 
 ## Limitations
 

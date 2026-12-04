@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Copy, Image as ImageIcon, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react'
+import { aliasModelId, modelAliasFrom } from '@shared/modelAlias'
 import { useStore } from '../store'
-import { Badge, Button, Card, Label, SectionHeading, Select } from '../components/ui'
+import { Badge, Button, Card, Input, Label, SectionHeading, Select } from '../components/ui'
 import { PageHeader } from '../components/Shell'
 import { ModelBadges, ModelPicker } from '../components/ModelPicker'
 import { compactNumber, timeAgo } from '../lib/format'
@@ -13,6 +14,8 @@ export function Models() {
   const notify = useStore((s) => s.notify)
   const [refreshing, setRefreshing] = useState(false)
   const selected = state.models.find((model) => model.id === state.settings.modelId) || state.models[0]
+  const alias = modelAliasFrom(state.settings)
+  const cursorId = selected ? aliasModelId(selected.id, alias) : ''
   const efforts = useMemo(
     () => (/deepseek|glm|kimi/i.test(selected?.id || '') ? ['none', 'low', 'high', 'max'] : ['none', 'low', 'medium', 'high']),
     [selected?.id]
@@ -105,15 +108,17 @@ export function Models() {
                 size="sm"
                 icon={<Copy size={12} />}
                 onClick={() => {
-                  if (!selected) return
-                  void window.portal.clipboard.write(selected.id)
-                  notify('info', 'Model id copied')
+                  if (!cursorId) return
+                  void window.portal.clipboard.write(cursorId)
+                  notify('info', cursorId === selected?.id ? 'Model id copied' : `Cursor model copied · ${cursorId}`)
                 }}
               >
                 Copy id
               </Button>
             </div>
           </Card>
+
+          <CursorNameCard exampleId={selected?.id || 'gemini-4-argon'} />
 
           <Card className="p-5">
             <SectionHeading title="Reasoning" description="Only levels the model family maps are offered." />
@@ -138,6 +143,96 @@ export function Models() {
         </div>
       </div>
     </>
+  )
+}
+
+function CursorNameCard({ exampleId }: { exampleId: string }) {
+  const settings = useStore((s) => s.state)!.settings
+  const notify = useStore((s) => s.notify)
+  const [prefix, setPrefix] = useState(settings.modelAliasPrefix)
+  const [suffix, setSuffix] = useState(settings.modelAliasSuffix)
+
+  useEffect(() => setPrefix(settings.modelAliasPrefix), [settings.modelAliasPrefix])
+  useEffect(() => setSuffix(settings.modelAliasSuffix), [settings.modelAliasSuffix])
+
+  const draft = { prefix, suffix }
+  const wrapped = Boolean(prefix || suffix)
+  const cursorName = aliasModelId(exampleId, draft)
+
+  const commit = (patch: { modelAliasPrefix?: string; modelAliasSuffix?: string }): void => {
+    const nextPrefix = patch.modelAliasPrefix ?? prefix
+    const nextSuffix = patch.modelAliasSuffix ?? suffix
+    if (nextPrefix === settings.modelAliasPrefix && nextSuffix === settings.modelAliasSuffix) return
+    void window.portal.settings.update({ modelAliasPrefix: nextPrefix, modelAliasSuffix: nextSuffix })
+  }
+
+  return (
+    <Card className="p-5">
+      <SectionHeading
+        title="Cursor name"
+        description="A model Cursor already ships is kept on Cursor's servers, even with your base URL set. Wrap the id so Cursor sends it here."
+      />
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div>
+          <Label hint="optional">Prefix</Label>
+          <Input
+            value={prefix}
+            placeholder="opencode."
+            spellCheck={false}
+            className="font-mono text-[12.5px]"
+            onChange={(event) => setPrefix(event.target.value)}
+            onBlur={() => commit({ modelAliasPrefix: prefix })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur()
+            }}
+          />
+        </div>
+        <div>
+          <Label hint="optional">Suffix</Label>
+          <Input
+            value={suffix}
+            placeholder=".portal"
+            spellCheck={false}
+            className="font-mono text-[12.5px]"
+            onChange={(event) => setSuffix(event.target.value)}
+            onBlur={() => commit({ modelAliasSuffix: suffix })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur()
+            }}
+          />
+        </div>
+      </div>
+      <div className="mt-3 rounded-lg border border-line/70 bg-[#0a0c11] px-3 py-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[9.5px] uppercase tracking-[0.08em] text-muted">Add this model in Cursor</div>
+            <div className="mt-0.5 break-all font-mono text-[12px] text-ink">{cursorName}</div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Copy size={12} />}
+            onClick={() => {
+              commit({ modelAliasPrefix: prefix, modelAliasSuffix: suffix })
+              void window.portal.clipboard.write(cursorName)
+              notify('info', 'Cursor model copied')
+            }}
+          >
+            Copy
+          </Button>
+        </div>
+        {wrapped ? (
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+            OpenCode receives <span className="font-mono text-soft">{exampleId}</span>. Either a prefix, a suffix, or both is enough.
+          </p>
+        ) : (
+          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+            Leave both empty to use the catalog id. For a built-in name such as gemini-4-argon, set a prefix like{' '}
+            <span className="font-mono text-soft">opencode.</span>
+          </p>
+        )}
+      </div>
+    </Card>
   )
 }
 

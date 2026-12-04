@@ -25,6 +25,7 @@ import {
 } from './store'
 import { Gateway } from './gateway/server'
 import { rememberReasoning, thinkingEnabled } from './gateway/pipeline'
+import { aliasModelId, modelAliasFrom } from '../shared/modelAlias'
 import { probeBases } from './gateway/upstream'
 import { emptyQuota, fetchQuota } from './gateway/quota'
 import { UsageLedger } from './usage'
@@ -228,7 +229,8 @@ export class PortalController {
 
   updateSettings(patch: Partial<Settings>): Settings {
     const before = this.settingsStore.get()
-    const next = this.settingsStore.patch(patch)
+    this.settingsStore.patch(patch)
+    const next = this.settingsStore.sanitize()
     this.logs.setLimit(next.keepLogs)
     if (patch.port != null && patch.port !== before.port && this.gateway.snapshot().running) {
       void this.restartGateway()
@@ -469,8 +471,12 @@ export class PortalController {
         requiresRestart: false
       }
     }
-    const models = [...new Set([settings.modelId, ...this.models.map((model) => model.id)].filter(Boolean))]
-    const result = applyToCursor({ baseUrl, models })
+    const alias = modelAliasFrom(settings)
+    const catalog = [...new Set([settings.modelId, ...this.models.map((model) => model.id)].filter(Boolean))]
+    const wrapped = Boolean(alias.prefix || alias.suffix)
+    const models = catalog.map((id) => aliasModelId(id, alias))
+    const remove = wrapped ? catalog : []
+    const result = applyToCursor({ baseUrl, models, remove })
     if (result.ok) {
       this.cursorAppliedAt = Date.now()
       this.logs.info('cursor', `Wrote Cursor base URL ${baseUrl}`)

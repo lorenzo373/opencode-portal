@@ -4,6 +4,7 @@ import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { GatewaySnapshot, ModelInfo, RequestRecord, Settings } from '@shared/types'
 import { buildUpstreamBody, lastUserContext, normalizeModelId, requestDigest } from './pipeline'
+import { aliasModelId, modelAliasFrom } from '../../shared/modelAlias'
 import { StreamCapture, captureBuffered, extractErrorMessage } from './capture'
 import { explainFailure } from './errors'
 import { fallbackModels, openChatRequest, probeBases, tierOf } from './upstream'
@@ -165,7 +166,7 @@ export class Gateway {
         JSON.stringify({
           ok: true,
           service: 'opencode-portal',
-          version: '1.0.0',
+          version: '1.1.0',
           model: this.deps.getSettings().modelId,
           upstream: this.deps.getSettings().baseUrl
         })
@@ -196,15 +197,16 @@ export class Gateway {
 
     if (req.method === 'GET' && (pathname === '/v1/models' || pathname === '/models')) {
       const models = this.models.length > 0 ? this.models : fallbackModels()
+      const alias = modelAliasFrom(this.deps.getSettings())
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(
         JSON.stringify({
           object: 'list',
           data: models.map((model) => ({
-            id: model.id,
+            id: aliasModelId(model.id, alias),
             object: 'model',
             owned_by: 'opencode',
-            name: model.name,
+            name: model.name === model.id ? aliasModelId(model.id, alias) : model.name,
             capabilities: { input: model.input, tools: model.tools, reasoning: model.reasoning },
             context_window: model.context,
             max_output_tokens: model.maxOutput
@@ -284,11 +286,14 @@ export class Gateway {
         maxTokens: settings.maxTokens,
         compat: settings.cursorCompat,
         includeUsage: settings.includeUsage,
-        missingReasoning: settings.missingReasoning
+        missingReasoning: settings.missingReasoning,
+        modelAlias: modelAliasFrom(settings)
       },
       this.deps.reasoning
     )
-    if (!build.body.model && settings.modelId) build.body.model = normalizeModelId(settings.modelId)
+    if (!build.body.model && settings.modelId) {
+      build.body.model = normalizeModelId(settings.modelId, modelAliasFrom(settings))
+    }
     if (settings.streaming === false) {
       build.body.stream = false
       delete build.body.stream_options

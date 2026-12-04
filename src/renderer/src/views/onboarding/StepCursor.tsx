@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Check, CheckCircle2, ClipboardCheck, ExternalLink, MousePointerClick, RefreshCw, ShieldCheck } from 'lucide-react'
+import { aliasModelId, modelAliasFrom } from '@shared/modelAlias'
 import { useStore } from '../../store'
 import { Badge, Button, Card, CopyField, StatusDot } from '../../components/ui'
 import { duration, timeAgo } from '../../lib/format'
@@ -13,6 +14,9 @@ export function StepCursor({ next, back }: StepProps) {
   const [tick, setTick] = useState(0)
 
   const baseUrl = state.tunnel.publicUrl ? `${state.tunnel.publicUrl}/v1` : `http://127.0.0.1:${state.settings.port}/v1`
+  const cursorModel = state.settings.modelId
+    ? aliasModelId(state.settings.modelId, modelAliasFrom(state.settings))
+    : ''
   const cursorRequest = state.requests.find((request) => request.source === 'cursor')
 
   useEffect(() => {
@@ -92,7 +96,7 @@ export function StepCursor({ next, back }: StepProps) {
             <li className="flex gap-2.5">
               <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[9px] text-muted">3</span>
               <span>
-                Add model <span className="font-mono text-[11.5px] text-ink">{state.settings.modelId || 'your model id'}</span>, then hit{' '}
+                Add model <span className="font-mono text-[11.5px] text-ink">{cursorModel || 'your model id'}</span>, then hit{' '}
                 <span className="text-ink">Verify</span>
               </span>
             </li>
