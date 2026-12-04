@@ -35,6 +35,11 @@ describe('model ids', () => {
     expect(normalizeModelId(undefined)).toBe('')
   })
 
+  it('strips a leading opencode. even when no prefix is configured', () => {
+    expect(normalizeModelId('opencode.gemini-4-argon')).toBe('gemini-4-argon')
+    expect(normalizeModelId('OpenCode.gemini-4-argon', { prefix: '', suffix: '' })).toBe('gemini-4-argon')
+  })
+
   it('strips a configured prefix or suffix back to the catalog id', () => {
     const prefix = { prefix: 'opencode.', suffix: '' }
     const suffix = { prefix: '', suffix: '.portal' }
@@ -49,7 +54,7 @@ describe('model ids', () => {
   it('leaves a bare catalog id alone, and refuses a wrapper that would erase the id', () => {
     const alias = { prefix: 'opencode.', suffix: '.portal' }
     expect(normalizeModelId('gemini-4-argon', alias)).toBe('gemini-4-argon')
-    expect(normalizeModelId('opencode.gemini-4-argon', alias)).toBe('opencode.gemini-4-argon')
+    expect(normalizeModelId('opencode.gemini-4-argon', alias)).toBe('gemini-4-argon')
     expect(normalizeModelId('opencode.', { prefix: 'opencode.', suffix: '' })).toBe('opencode.')
   })
 

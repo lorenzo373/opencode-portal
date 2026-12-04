@@ -166,7 +166,7 @@ export class Gateway {
         JSON.stringify({
           ok: true,
           service: 'opencode-portal',
-          version: '1.1.0',
+          version: '1.1.1',
           model: this.deps.getSettings().modelId,
           upstream: this.deps.getSettings().baseUrl
         })

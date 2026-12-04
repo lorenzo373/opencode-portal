@@ -221,16 +221,10 @@ function CursorNameCard({ exampleId }: { exampleId: string }) {
             Copy
           </Button>
         </div>
-        {wrapped ? (
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-            OpenCode receives <span className="font-mono text-soft">{exampleId}</span>. Either a prefix, a suffix, or both is enough.
-          </p>
-        ) : (
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-            Leave both empty to use the catalog id. For a built-in name such as gemini-4-argon, set a prefix like{' '}
-            <span className="font-mono text-soft">opencode.</span>
-          </p>
-        )}
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+          OpenCode receives <span className="font-mono text-soft">{exampleId}</span>. A leading{' '}
+          <span className="font-mono text-soft">opencode.</span> is always removed. A prefix or suffix here is an extra wrapper, and it is saved when you leave the field.
+        </p>
       </div>
     </Card>
   )

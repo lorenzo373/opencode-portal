@@ -34,25 +34,32 @@ export function aliasModelId(id: string, alias: ModelAlias | null | undefined): 
   return `${prefix}${id}${suffix}`
 }
 
+/** Drop a leading wrapper only when a real model id would remain. */
+function stripLeading(id: string, pattern: RegExp): string {
+  const stripped = id.replace(pattern, '').trim()
+  return stripped ? stripped : id
+}
+
+function stripEdge(id: string, edge: string, where: 'start' | 'end'): string {
+  if (!edge || id.length <= edge.length) return id
+  const matches = where === 'start' ? id.toLowerCase().startsWith(edge.toLowerCase()) : id.toLowerCase().endsWith(edge.toLowerCase())
+  if (!matches) return id
+  const stripped = (where === 'start' ? id.slice(edge.length) : id.slice(0, id.length - edge.length)).trim()
+  return stripped || id
+}
+
 /**
- * Undo a configured wrapper, and the historical `opencode-go/` / `opencode/`
- * provider prefix. A wrapper is removed only when it is actually present, so a
- * bare catalog id still passes through.
+ * Undo the built-in `opencode-go/` / `opencode/` / `opencode.` wrappers, then a
+ * configured prefix or suffix. Each piece is removed on its own, and only when
+ * a model id remains, so a bare catalog id still passes through.
  */
 export function normalizeModelId(raw: unknown, alias?: ModelAlias | null): string {
   if (typeof raw !== 'string') return ''
-  let id = raw.replace(/^\s*opencode-go\//i, '').replace(/^\s*opencode\//i, '').trim()
-  const prefix = alias?.prefix ?? ''
-  const suffix = alias?.suffix ?? ''
-  if (!prefix && !suffix) return id
-
-  const lower = id.toLowerCase()
-  const prefixHit = !prefix || (lower.startsWith(prefix.toLowerCase()) && id.length > prefix.length)
-  const suffixHit =
-    !suffix || (lower.endsWith(suffix.toLowerCase()) && id.length > prefix.length + suffix.length)
-  if (!prefixHit || !suffixHit) return id
-
-  if (prefix) id = id.slice(prefix.length)
-  if (suffix) id = id.slice(0, id.length - suffix.length)
-  return id.trim()
+  let id = raw.trim()
+  id = stripLeading(id, /^\s*opencode-go\//i)
+  id = stripLeading(id, /^\s*opencode\//i)
+  id = stripLeading(id, /^\s*opencode\./i)
+  id = stripEdge(id, alias?.prefix ?? '', 'start')
+  id = stripEdge(id, alias?.suffix ?? '', 'end')
+  return id
 }
